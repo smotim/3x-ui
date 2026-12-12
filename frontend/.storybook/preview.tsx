@@ -3,6 +3,8 @@ import type { Decorator, Preview } from '@storybook/react-vite';
 import { ConfigProvider } from 'antd';
 import i18next from 'i18next';
 import { initReactI18next } from 'react-i18next';
+// Owns the shared card-list classes (card-toolbar, card-empty, …) that main.tsx loads globally.
+import '@/styles/page-cards.css';
 
 import { buildAntdThemeConfig } from '@/hooks/useTheme';
 import { INTERPOLATION } from '@/i18n/react';
