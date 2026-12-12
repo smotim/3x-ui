@@ -28,7 +28,7 @@ function pageStylesheets(dir: string): string[] {
 // A lazily loaded page stylesheet stays in the document after navigation, so its bare
 // rule on a shared class restyles the cards of every page opened after it.
 describe('shared card classes', () => {
-  it('are restyled by page stylesheets only under a page-owned ancestor', () => {
+  it('never lead a selector in a page stylesheet', () => {
     const offenders = pageStylesheets(srcRoot).flatMap((file) => {
       const css = readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
       return [...css.matchAll(/([^{};]+)\{/g)].flatMap(([, selectors]) =>
