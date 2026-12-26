@@ -39,12 +39,19 @@ const stats = (enable: boolean, up = 1) => ({ inbounds: [{ id: 1, up, down: 1, e
 
 type Reply = { url: string; enable: string; ok: () => Promise<void>; fail: () => Promise<void> };
 let replies: Reply[] = [];
+let slimReads: Array<(rows: unknown[]) => Promise<void>> = [];
 
 beforeEach(() => {
   live.handlers = {};
   replies = [];
+  slimReads = [];
   localStorage.clear();
-  vi.spyOn(HttpUtil, 'get').mockResolvedValue(new Msg(true, '', []));
+  vi.spyOn(HttpUtil, 'get').mockImplementation((url) => {
+    if (!url.endsWith('/list/slim')) return Promise.resolve(new Msg(true, '', []));
+    return new Promise((resolve) => {
+      slimReads.push((rows) => settle(() => resolve(new Msg(true, '', rows))));
+    });
+  });
   vi.spyOn(HttpUtil, 'post').mockImplementation((url, data) => {
     if (!url.includes('/setEnable/')) {
       return Promise.resolve(new Msg(true, '', url.endsWith('/onlines') ? [] : {}));
@@ -102,7 +109,7 @@ describe.each([
     expect(shown()).toBe('true');
   });
 
-  it('keeps the new value after a success that no refetch follows', async () => {
+  it('keeps the new value after a success while the refetch is still running', async () => {
     await openPage();
     await toggle();
     await replies[0].ok();
@@ -214,12 +221,25 @@ describe('setInboundEnable', () => {
     expect(enabled()).toBe(true);
   });
 
-  it('marks the cached list stale so a remount does not bring the old value back', async () => {
-    const { queryClient, toggle } = await mount();
+  it('refetches the list after a success and takes what the server answers', async () => {
+    const { result, toggle } = await mount();
+    const before = slimReads.length;
     await toggle(false);
     await replies[0].ok();
+    expect(slimReads).toHaveLength(before + 1);
 
-    expect(queryClient.getQueryState(keys.inbounds.slim())?.isInvalidated).toBe(true);
+    await slimReads[before]([{ ...row(1, false), remark: 'renamed' }, row(2)]);
+
+    expect(result.current.dbInbounds[0]).toMatchObject({ enable: false, remark: 'renamed' });
+  });
+
+  it('does not refetch after a failure', async () => {
+    const { toggle } = await mount();
+    const before = slimReads.length;
+    await toggle(false);
+    await replies[0].fail();
+
+    expect(slimReads).toHaveLength(before);
   });
 
   it('toggles a row in summary mode', async () => {
