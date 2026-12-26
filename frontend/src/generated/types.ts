@@ -11,6 +11,7 @@ export type ProcessState = string;
 export type Protocol = string;
 export type ReplicaRetireConflict = string;
 export type Row = InboundSummaryRow;
+export type subscriptionFormat = string;
 
 export interface AllSetting {
   clientTrafficAlertMB: number;
@@ -63,6 +64,8 @@ export interface AllSetting {
   outboundDownThreshold: number;
   pageSize: number;
   panelOutbound: string;
+  postgresAutoMaintenanceEnabled?: boolean | null;
+  postgresAutoMaintenanceTime?: string | null;
   publicIpRefreshMinutes: number;
   publicIpv4Override: string;
   publicIpv6Detect: boolean;
@@ -162,6 +165,7 @@ export interface AllSetting {
   subJsonAlwaysArray: boolean;
   subJsonAutoDetect: boolean;
   subJsonDns: string;
+  subJsonDomainStrategy: string;
   subJsonEnable: boolean;
   subJsonFinalMask: string;
   subJsonMux: string;
@@ -172,7 +176,11 @@ export interface AllSetting {
   subJsonURI: string;
   subJsonUserAgentRegex: string;
   subKeyFile: string;
+  subLeakAlertEnable?: boolean | null;
+  subLeakAlertMaxIPs: number;
+  subLeakAlertWindowHours: number;
   subListen: string;
+  subPageEnable?: boolean | null;
   subPath: string;
   subPort: number;
   subProfileMode: string;
@@ -283,6 +291,9 @@ export interface AllSettingView {
   outboundDownThreshold: number;
   pageSize: number;
   panelOutbound: string;
+  postgresAutoMaintenanceEnabled?: boolean | null;
+  postgresAutoMaintenanceStatus: string;
+  postgresAutoMaintenanceTime?: string | null;
   publicIpRefreshMinutes: number;
   publicIpv4Override: string;
   publicIpv6Detect: boolean;
@@ -382,6 +393,7 @@ export interface AllSettingView {
   subJsonAlwaysArray: boolean;
   subJsonAutoDetect: boolean;
   subJsonDns: string;
+  subJsonDomainStrategy: string;
   subJsonEnable: boolean;
   subJsonFinalMask: string;
   subJsonMux: string;
@@ -392,7 +404,11 @@ export interface AllSettingView {
   subJsonURI: string;
   subJsonUserAgentRegex: string;
   subKeyFile: string;
+  subLeakAlertEnable?: boolean | null;
+  subLeakAlertMaxIPs: number;
+  subLeakAlertWindowHours: number;
   subListen: string;
+  subPageEnable?: boolean | null;
   subPath: string;
   subPort: number;
   subProfileMode: string;
@@ -1165,15 +1181,23 @@ export interface InboundSummaryFallback {
   path: string;
 }
 
+export interface InboundSummaryFallbackDefaults {
+  alpn: string;
+  name: string;
+  path: string;
+}
+
 export interface InboundSummaryRow {
   counts: InboundSummaryCounts;
   down: number;
   enable: boolean;
   excludeFromSub: boolean;
   expiryTime: number;
+  fallbackDefaults?: InboundSummaryFallbackDefaults | null;
   fallbackParent?: InboundSummaryFallback | null;
   id: number;
   lastTrafficResetTime: number;
+  legacyFallbackMasterId?: number;
   listen: string;
   network: string;
   nextRefreshAt?: number;
@@ -1419,6 +1443,45 @@ export interface NodeOverview {
   fleet: NodeFleetCounts;
   master: NodeMasterView;
   nodes: NodeView | null[];
+}
+
+export interface NodePendingDeleteItem {
+  bindingStage: string;
+  email: string;
+  lastAttemptAt?: number | null;
+  nextRetryAfterAt?: number | null;
+  queuedAt?: number | null;
+  reason: string;
+}
+
+export interface NodePendingDeleteReasonCounts {
+  boundPeerRequired: number;
+  ordinary: number;
+  originalIdentityUnavailable: number;
+  other: number;
+  receiverIdentityMismatch: number;
+}
+
+export interface NodePendingDeletesPage {
+  hasMore: boolean;
+  items: NodePendingDeleteItem[];
+  nextCursor: string;
+  nodeId: number;
+  summary?: NodePendingDeletesSummary | null;
+}
+
+export interface NodePendingDeletesRequest {
+  afterEmail?: string;
+  includeSummary?: boolean | null;
+  limit?: number | null;
+}
+
+export interface NodePendingDeletesSummary {
+  countsByReason: NodePendingDeleteReasonCounts;
+  nextRetryAfterAt?: number | null;
+  oldestQueuedAt?: number | null;
+  quarantined: number;
+  totalPending: number;
 }
 
 export interface NodeSnapshotAttachment {
@@ -1839,5 +1902,9 @@ export interface WireguardDevice {
   preSharedKey?: string;
   privateKey: string;
   publicKey: string;
+}
+
+export interface subscriptionPayload {
+  content: string;
 }
 
